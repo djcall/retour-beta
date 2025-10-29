@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pointage Colis — Stable</title>
+
+<!-- Firebase compat (incl. storage) -->
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-storage-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-analytics-compat.js"></script>
+
+<!-- Html5-qrcode (version minifiée correcte) -->
+<script src="https://unpkg.com/html5-qrcode/minified/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+
+<!-- SheetJS pour export Excel -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+<style>
+  :root {
+  --bg-dark: #0f172a;
+  --fg-dark: #e6eef8;
+  --accent-dark: #2563eb;
+
+  --bg-light: #f9fafb;
+  --fg-light: #111;
+  --accent-light: #2563eb;
+
+  --bg-girly: #fff0f6;
+  --fg-girly: #a00060;
+  --accent-girly: #ff7ab6;
+
+  --bg-halloween: #1a0d00;
+  --fg-halloween: #ffb84d;
+  --accent-halloween: #ff7518;
+}
+
+body.theme-dark {
+  background: var(--bg-dark);
+  color: var(--fg-dark);
+}
+
+body.theme-light {
+  background: var(--bg-light);
+  color: var(--fg-light);
+}
+
+body.theme-girly {
+  background: var(--bg-girly);
+  color: var(--fg-girly);
+}
+
+body.theme-halloween {
+  background: var(--bg-halloween);
+  color: var(--fg-halloween);
+}
+
+.btn {
+  background: var(--accent-dark);
+}
+
+body.theme-light .btn {
+  background: var(--accent-light);
+}
+
+body.theme-girly .btn {
+  background: var(--accent-girly);
+}
+
+body.theme-halloween .btn {
+  background: var(--accent-halloween);
+}
+
+  :root{--bg:#0f172a;--fg:#e6eef8;--accent:#2563eb;}
+  html,body{height:100%;margin:0;font-family:Segoe UI,Arial;background:var(--bg);color:var(--fg)}
+  .app{max-width:720px;margin:0 auto;padding:12px}
+  h1{font-size:20px;margin:6px 0}
+  .card{background:rgba(255,255,255,0.03);padding:12px;border-radius:10px;margin:10px 0}
+  label{display:block;margin:6px 0 4px}
+  input[type=text],select{width:100%;padding:10px;border-radius:8px;border:0;font-size:16px}
+  .row{display:flex;gap:8px;margin-top:8px}
+  .btn{flex:1;padding:10px;border-radius:10px;border:0;font-weight:600;cursor:pointer}
+  .btn.primary{background:var(--accent);color:#fff}
+  .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.12);color:var(--fg)}
+  #qr-reader{width:100%;max-width:420px;margin:10px auto;display:none}
+  #photoPreview{max-width:120px;border-radius:8px;margin-top:8px}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111;padding:8px 12px;border-radius:8px;color:#fff;display:none}
+  table{width:100%;border-collapse:collapse;margin-top:12px;background:rgba(255,255,255,0.02)}
+  th,td{padding:8px;border-bottom:1px solid rgba(255,255,255,0.04);font-size:14px;text-align:left}
+  .small{font-size:13px;color:#98a4bf}
+</style>
+</head>
+<body>
+<div class="app">
+
+
+  <h1>Pointage Colis</h1>
+
+  <div class="card">
+    <label>Transporteur</label>
+    <select id="transporteurs">
+      <option value="">-- Choisir --</option>
+    </select>
+
+    <label>N° de tracking</label>
+    <input id="tracking" type="text" placeholder="Scanne ou saisis le numéro" />
+
+    <label>Client</label>
+    <select id="clients"></select>
+
+    <div class="row">
+  <button id="scanBtn" class="btn ghost" style="flex:1; padding:16px 0; font-size:18px; font-weight:700; border-radius:12px;">
+    📷 Scanner code
+  </button>
+  <button id="photoBtn" class="btn ghost" style="flex:1; padding:16px 0; font-size:18px; font-weight:700; border-radius:12px;">
+    📸 Prendre photo
+  </button>
+    </div>
+    <div style="margin-top:10px;">
+     <button id="validateBtn" class="btn primary" style="width:100%; padding:16px 0; font-size:18px; font-weight:700; border-radius:12px;">
+    ✅ Valider
+    </div>
+    <div id="qr-reader"></div>
+
+    <div id="photoArea" style="margin-top:10px">
+      <img id="photoPreview" src="" alt="" style="display:none">
+      <div class="small" id="photoInfo"></div>
+    </div>
+
+    <div class="small" style="margin-top:8px">Export / consultation :</div>
+    <div class="row">
+      <button id="downloadExcel" class="btn ghost">💾 Export Excel</button>
+      <button id="openList" class="btn ghost">📋 Voir en ligne</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Dernières saisies (local)</h3>
+    <table id="tableLocal"><thead><tr><th>Date</th><th>Heure</th><th>Tracking</th><th>Transp.</th><th>Client</th></tr></thead><tbody></tbody></table>
+  </div>
+  <div class="card" style="text-align:center; margin-top:20px;">
+    <button id="homeBtn" class="btn ghost" style="width:100%;">🏠 Retour à l'accueil</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- hidden input pour photo -->
+<input type="file" id="photoInput" accept="image/*" capture="environment" style="display:none" />
+
+<script>
+  // === Thème partagé ===
+function applyTheme() {
+  const theme = localStorage.getItem("theme") || "dark";
+  document.body.className = "app theme-" + theme;
+}
+
+// Appliquer immédiatement au chargement
+applyTheme();
+/* =================
+   CONFIG FIREBASE
+   ================= */
+const firebaseConfig = {
+  apiKey: "AIzaSyBjM4xjshc6_GsacsBUdBUfhDSw1C5klnw",
+  authDomain: "reception-cotrem.firebaseapp.com",
+  projectId: "reception-cotrem",
+  storageBucket: "reception-cotrem.appspot.com", // note: standard bucket domain
+  messagingSenderId: "225843227103",
+  appId: "1:225843227103:web:db93d7dd0c36ecb2563c6a",
+  measurementId: "G-M4D04KML4E"
+};
+firebase.initializeApp(firebaseConfig);
+firebase.analytics && firebase.analytics();
+const db = firebase.firestore();
+const storage = firebase.storage();
+
+
+/* ===============
+   UI helpers
+   =============== */
+function toast(txt, t=2200){
+  const el = document.getElementById('toast');
+  el.textContent = txt; el.style.display = 'block';
+  setTimeout(()=>el.style.display='none', t);
+}
+
+/* ===============
+   DEFAULT LISTS
+   =============== */
+const DEFAULT_TRANSPORT = ["GLS","DHL","COLISSIMO","CHRONOPOST","UPS","Geodis","Autre"];
+const DEFAULT_CLIENTS = ["SLOG","ZIG ZAG","SCELLIT","YANN","PERSOLAB","PLV"];
+
+function getTransporteurs() {
+  return JSON.parse(localStorage.getItem("transporteurs")) || DEFAULT_TRANSPORT;
+}
+
+function getClients() {
+  return JSON.parse(localStorage.getItem("clients")) || DEFAULT_CLIENTS;
+}
+
+const transportEl = document.getElementById('transporteurs');
+const clientsEl = document.getElementById('clients');
+
+function fillSelects() {
+  const transporteurs = getTransporteurs();
+  const clients = getClients();
+
+  transportEl.innerHTML = '<option value="">-- Choisir --</option>';
+  transporteurs.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = v;
+    transportEl.appendChild(o);
+  });
+
+  clientsEl.innerHTML = '<option value="">-- Choisir --</option>';
+  clients.forEach(v => {
+    const o = document.createElement('option');
+    o.value = v;
+    o.textContent = v;
+    clientsEl.appendChild(o);
+  });
+}
+
+fillSelects();
+
+/* ===============
+   LOCAL table
+   =============== */
+const LOCAL_KEY = 'pc_local_v1';
+function loadLocal(){
+  try{ return JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); } catch(e){return [];}
+}
+function saveLocal(a){ localStorage.setItem(LOCAL_KEY, JSON.stringify(a)); renderLocal(); }
+function addLocal(item){ const a = loadLocal(); a.unshift(item); saveLocal(a); }
+
+function renderLocal(){
+  const tbody = document.querySelector('#tableLocal tbody');
+  tbody.innerHTML = '';
+  const data = loadLocal();
+  data.slice(0,30).forEach(row=>{
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${row.date}</td><td>${row.time}</td><td>${row.tracking}</td><td>${row.transporteur}</td><td>${row.client}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+renderLocal();
+
+/* ===============
+   SCANNER (html5-qrcode)
+   =============== */
+let scanner = null;
+const qrReaderDiv = document.getElementById('qr-reader');
+const scanBtn = document.getElementById('scanBtn');
+
+scanBtn.addEventListener('click', async ()=>{
+  // toggle behaviour
+  if(scanner){
+    await scanner.stop(); scanner = null; qrReaderDiv.style.display='none'; scanBtn.textContent='📷 Scanner code'; toast('Scanner arrêté');
+    return;
+  }
+
+  // show reader and start
+  qrReaderDiv.style.display='block';
+  scanBtn.textContent='⏺️ En écoute...';
+  scanner = new Html5Qrcode("qr-reader");
+  try{
+    await scanner.start(
+      { facingMode: "environment" },
+      { fps: 10, qrbox: 300 },
+      (decodedText)=>{ // success
+        document.getElementById('tracking').value = decodedText;
+        toast('Code détecté ✅');
+        // stop clean
+        scanner.stop().then(()=>{ scanner=null; qrReaderDiv.style.display='none'; scanBtn.textContent='📷 Scanner code'; });
+      },
+      (errorMessage)=>{ /* ignore noisy errors */ }
+    );
+  }catch(err){
+    console.error('Scanner start error', err);
+    toast('Erreur accès caméra');
+    qrReaderDiv.style.display='none';
+    scanBtn.textContent='📷 Scanner code';
+    scanner = null;
+  }
+});
+
+/* ===============
+   PHOTO -> Upload to Storage then keep URL for payload
+   (you asked earlier to save photo on phone; here we upload to storage and attach URL)
+   If you still want purely local save, we can disable upload — but you asked full firebase flow.
+   =============== */
+let currentPhotoURL = ''; // URL in storage to attach
+const photoBtn = document.getElementById('photoBtn');
+const photoInput = document.getElementById('photoInput');
+const photoPreview = document.getElementById('photoPreview');
+const photoInfo = document.getElementById('photoInfo');
+
+photoBtn.addEventListener('click', ()=> photoInput.click());
+
+photoInput.addEventListener('change', async (e)=>{
+  const file = e.target.files[0];
+  if(!file){ toast('Photo annulée'); return; }
+
+  // Aperçu immédiat
+  const url = URL.createObjectURL(file);
+  photoPreview.src = url;
+  photoPreview.style.display = 'block';
+
+  // Sur mobile : menu partage
+  if(navigator.share){
+    try{
+      await navigator.share({
+        files: [new File([file], `colis_${Date.now()}.jpg`, { type: file.type })],
+        title: 'Photo colis'
+      });
+      toast('Photo partagée / sauvegardée ✅');
+    }catch(err){
+      toast('Partage annulé ou échoué');
+    }
+  } else {
+    // Sur PC : téléchargement automatique
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `colis_${Date.now()}.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('Photo prête au téléchargement ✅');
+  }
+
+  currentPhotoURL = url; // pour la garder attachée à l'enregistrement
+});
+
+
+/* ===============
+   VALIDATION -> Firestore
+   =============== */
+const validateBtn = document.getElementById('validateBtn');
+validateBtn.addEventListener('click', async ()=>{
+  const transporteur = document.getElementById('transporteurs').value;
+  const tracking = document.getElementById('tracking').value.trim();
+  const client = document.getElementById('clients').value;
+
+  if(!transporteur) return toast('Choisis un transporteur');
+  if(!tracking) return toast('Saisis le tracking');
+  if(!client) return toast('Choisis un client');
+
+  const now = new Date();
+  const dateStr = ("0"+now.getDate()).slice(-2) + '/' + ("0"+(now.getMonth()+1)).slice(-2) + '/' + now.getFullYear();
+  const timeStr = now.toTimeString().slice(0,8);
+
+  const payload = {
+    date: dateStr,
+    time: timeStr,
+    transporteur,
+    tracking,
+    client,
+    note: '',
+    photoURL: currentPhotoURL || ''
+  };
+
+  try{
+    await db.collection('colis').add(payload);
+    // also store local copy for offline/quick view
+    addLocal(payload);
+    toast('Enregistré sur Firestore ✅');
+    // reset fields
+    document.getElementById('tracking').value = '';
+    currentPhotoURL = '';
+    photoPreview.style.display='none'; photoInfo.textContent='';
+  }catch(err){
+    console.error('Firestore add error', err);
+    // fallback: push local (so not lost)
+    addLocal(payload);
+    toast('Erreur Firestore, sauvegarde locale');
+  }
+});
+
+/* ===============
+   EXPORT EXCEL (reads Firestore)
+   =============== */
+document.getElementById('downloadExcel').addEventListener('click', async ()=>{
+  try{
+    const snap = await db.collection('colis').orderBy('date','desc').get();
+    const data = snap.docs.map(d => d.data());
+    // if photoURL present, keep it
+    const ws = XLSX.utils.json_to_sheet(data);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Colis');
+    XLSX.writeFile(wb, 'colis.xlsx');
+  }catch(err){
+    console.error('Export error', err);
+    toast('Erreur export (vérifie règles Firestore)');
+  }
+});
+
+/* ===============
+   Open list: link to Google Sheet or a page that reads Firestore (not implemented)
+   =============== */
+document.getElementById('openList').addEventListener('click', ()=>{
+  alert('Ouvre la console Firebase / ou fais une page dédiée pour consultation web.');
+});
+
+/* ===============
+   FIRESTORE & STORAGE quick notes for you
+   =============== */
+/*
+  Si tu as des erreurs d'écriture, rends temporairement tes règles Firestore/Storage permissives
+  (pour debug uniquement), dans Firebase Console -> Rules :
+
+  Firestore:
+  service cloud.firestore {
+    match /databases/{database}/documents {
+      match /{document=**} {
+        allow read, write: if true;
+      }
+    }
+  }
+
+  Storage:
+  service firebase.storage {
+    match /b/{bucket}/o {
+      match /{allPaths=**} {
+        allow read, write: if true;
+      }
+    }
+  }
+
+  Remets des règles sécurisées ensuite.
+*/
+document.getElementById('homeBtn').addEventListener('click', () => {
+  window.location.href = 'index.html';
+});
+// Précharger le son
+const validationSound = new Audio('success.mp3');
+
+validateBtn.addEventListener('click', async ()=> {
+  // … ton code existant pour validation …
+
+  // jouer le son après validation
+  validationSound.currentTime = 0; // repartir du début
+  validationSound.play().catch(err => console.log('Impossible de jouer le son', err));
+});
+
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

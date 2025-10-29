@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>À propos</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: var(--background-color, #fff);
+      color: var(--text-color, #333);
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 2em;
+    }
+
+    .container {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 2em;
+      max-width: 800px;
+      width: 100%;
+      flex-wrap: wrap;
+    }
+
+    img {
+      width: 120px;
+      height: 120px;
+      border-radius: 16px;
+    }
+
+    .text {
+      flex: 1;
+      min-width: 220px;
+    }
+
+    h1 {
+      margin: 0 0 0.5em 0;
+    }
+
+    p {
+      margin: 0.5em 0;
+      line-height: 1.5;
+    }
+
+    a {
+      color: var(--accent-color, #3498db);
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    button {
+      margin-top: 2em;
+      padding: 10px 25px;
+      border: none;
+      border-radius: 8px;
+      background-color: var(--accent-color, #3498db);
+      color: white;
+      cursor: pointer;
+      font-size: 16px;
+      transition: opacity 0.2s;
+    }
+
+    button:hover {
+      opacity: 0.8;
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        flex-direction: column;
+        text-align: center;
+      }
+      img {
+        margin-bottom: 1em;
+      }
+    }
+
+    footer {
+      text-align: center;
+      padding: 1em 0;
+      border-top: 1px solid rgba(0,0,0,0.1);
+      font-size: 0.9em;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="container">
+      <img src="icon.png" alt="Logo">
+      <div class="text">
+        <h1>À propos de cette application</h1>
+        <p>Cette application a été créée par <strong>Cédric</strong> et reste sa propriété exclusive.</p>
+        <p>Elle permet de gérer et suivre les colis de manière simple et rapide.</p>
+        <p>Pour toute suggestion ou amélioration, contactez-moi à : <a href="mailto:cedric@logibex.com">cedric@logibex.com</a></p>
+        <button onclick="retourAccueil()">🏠 Retour à l'accueil</button>
+      </div>
+    </div>
+  </main>
+
+
+
+  <script>
+    // Appliquer le thème
+    function applyTheme() {
+      const theme = localStorage.getItem("theme") || "clair";
+      document.body.className = theme;
+    }
+    applyTheme();
+
+    // Retour accueil
+    function retourAccueil() {
+      window.location.href = "index.html";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Paramètres</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>⚙️ Paramètres</h1>
+  </header>
+
+  <main>
+    <!-- Gestion des transporteurs -->
+    <section>
+      <h2>🚚 Transporteurs</h2>
+      <input type="text" id="newTransporteur" placeholder="Nouveau transporteur">
+      <button onclick="addTransporteur()">Ajouter</button>
+      <ul id="transporteurList"></ul>
+    </section>
+
+    <!-- Gestion des clients -->
+    <section>
+      <h2>🏢 Clients</h2>
+      <input type="text" id="newClient" placeholder="Nouveau client">
+      <button onclick="addClient()">Ajouter</button>
+      <ul id="clientList"></ul>
+    </section>
+
+    <!-- Choix du thème -->
+    <section>
+      <h2>🎨 Thème</h2>
+      <select id="themeSelector" onchange="changeTheme(this.value)">
+        <option value="clair">☀️ Clair</option>
+        <option value="sombre">🌙 Sombre</option>
+        <option value="girly">💖 Girly</option>
+        <option value="halloween">🎃 Halloween</option>
+      </select>
+    </section>
+
+    <button onclick="location.href='index.html'">⬅️ Retour</button>
+  </main>
+
+  <script>
+    // --- Chargement des listes depuis localStorage ---
+    const transporteurList = document.getElementById("transporteurList");
+    const clientList = document.getElementById("clientList");
+
+    let transporteurs = JSON.parse(localStorage.getItem("transporteurs")) || ["GLS", "DHL", "COLISSIMO", "CHRONOPOST", "UPS", "Geodis", "DPD", "Autre"];
+    let clients = JSON.parse(localStorage.getItem("clients")) || ["SLOG", "ZIG ZAG", "SCELLIT", "YANN", "PERSOLAB", "PLV"];
+
+    function renderLists() {
+      // Transporteurs
+      transporteurList.innerHTML = "";
+      transporteurs.forEach((t, i) => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        const del = document.createElement("button");
+        del.textContent = "❌";
+        del.onclick = () => {
+          transporteurs.splice(i, 1);
+          localStorage.setItem("transporteurs", JSON.stringify(transporteurs));
+          renderLists();
+        };
+        li.appendChild(del);
+        transporteurList.appendChild(li);
+      });
+
+      // Clients
+      clientList.innerHTML = "";
+      clients.forEach((c, i) => {
+        const li = document.createElement("li");
+        li.textContent = c;
+        const del = document.createElement("button");
+        del.textContent = "❌";
+        del.onclick = () => {
+          clients.splice(i, 1);
+          localStorage.setItem("clients", JSON.stringify(clients));
+          renderLists();
+        };
+        li.appendChild(del);
+        clientList.appendChild(li);
+      });
+    }
+
+    function addTransporteur() {
+      const val = document.getElementById("newTransporteur").value.trim();
+      if (val && !transporteurs.includes(val)) {
+        transporteurs.push(val);
+        localStorage.setItem("transporteurs", JSON.stringify(transporteurs));
+        renderLists();
+        document.getElementById("newTransporteur").value = "";
+      }
+    }
+
+    function addClient() {
+      const val = document.getElementById("newClient").value.trim();
+      if (val && !clients.includes(val)) {
+        clients.push(val);
+        localStorage.setItem("clients", JSON.stringify(clients));
+        renderLists();
+        document.getElementById("newClient").value = "";
+      }
+    }
+
+    // --- Gestion des thèmes ---
+    const themeSelector = document.getElementById("themeSelector");
+    const savedTheme = localStorage.getItem("theme") || "clair";
+    document.body.className = savedTheme;
+    themeSelector.value = savedTheme;
+
+    function changeTheme(theme) {
+      document.body.className = theme;
+      localStorage.setItem("theme", theme);
+    }
+
+    renderLists();
+  </script>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pointage Colis</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>📦 Pointage Colis</h1>
+  </header>
+
+  <main class="home">
+    <button onclick="location.href='scanner.html'">📷 Scanner un colis</button>
+    <button onclick="location.href='recap.html'">📋 Récapitulatif des colis</button>
+    <button onclick="location.href='parametres.html'">⚙️ Paramètres</button>
+    <button onclick="location.href='apropos.html'">ℹ️ À propos</button>
+  </main>
+
+  <footer>
+    <p>Version 2.0 – Développé par Cédric Gazda</p>
+  </footer>
+  <!-- Script pour appliquer automatiquement le thème choisi -->
+  <script>
+    const theme = localStorage.getItem('theme') || 'clair';
+    document.body.setAttribute('data-theme', theme);
+
+    const themes = {
+      clair: { bg: '#ffffff', text: '#000000' },
+      sombre: { bg: '#121212', text: '#ffffff' },
+      girly: { bg: '#ffe4e9', text: '#7b2d5b' },
+      halloween: { bg: '#1e0f00', text: '#f37021' }
+    };
+
+    const current = themes[theme];
+    document.body.style.backgroundColor = current.bg;
+    document.body.style.color = current.text;
+  </script>
+</body>
+</html>
